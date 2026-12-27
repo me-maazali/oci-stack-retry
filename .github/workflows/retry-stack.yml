@@ -48,9 +48,9 @@ jobs:
             --query "length(data)" --raw-output 2>/dev/null || echo "0")
 
           if [ "${RUNNING:-0}" != "0" ]; then
-            echo "ai-shorts-vm is RUNNING! Disabling workflow."
+            echo "ai-shorts-vm is RUNNING! Disabling workflow and triggering GitHub email alert."
             gh workflow disable retry-stack.yml --repo "${{ github.repository }}"
-            exit 0
+            exit 1
           fi
 
           ACTIVE_JOBS=$(oci resource-manager job list \
