@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install OCI CLI
-        run: pip install oci-cli
+        run: pip install --quiet oci-cli
 
       - name: Configure OCI CLI
         env:
@@ -45,18 +45,18 @@ jobs:
             --compartment-id "$OCI_TENANCY_OCID" \
             --display-name "ai-shorts-vm" \
             --lifecycle-state RUNNING \
-            --query "length(data)" --raw-output)
+            --query "length(data)" --raw-output 2>/dev/null || echo "0")
 
           if [ "${RUNNING:-0}" != "0" ]; then
             echo "ai-shorts-vm is RUNNING! Disabling workflow."
-            gh workflow disable "Retry OCI Stack" --repo "${{ github.repository }}"
+            gh workflow disable retry-stack.yml --repo "${{ github.repository }}"
             exit 0
           fi
 
           ACTIVE_JOBS=$(oci resource-manager job list \
             --stack-id "$OCI_STACK_ID" --all \
             --query "length(data[?\"lifecycle-state\"=='ACCEPTED' || \"lifecycle-state\"=='IN_PROGRESS'])" \
-            --raw-output)
+            --raw-output 2>/dev/null || echo "0")
 
           if [ "${ACTIVE_JOBS:-0}" != "0" ]; then
             echo "Apply job already in progress. Skipping."
